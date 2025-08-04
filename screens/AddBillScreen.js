@@ -1,4 +1,3 @@
-// AddBillScreen.js (with react-native-dropdown-picker for Currency)
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -87,7 +86,10 @@ export default function AddBillScreen() {
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.label}>Title</Text>
         <TextInput
           style={styles.input}
@@ -124,19 +126,23 @@ export default function AddBillScreen() {
           />
         )}
 
-        <Text style={styles.label}>Currency</Text>
-        <DropDownPicker
-          open={currencyOpen}
-          value={currency}
-          items={currencyItems}
-          setOpen={setCurrencyOpen}
-          setValue={setCurrency}
-          setItems={setCurrencyItems}
-          placeholder="Select currency"
-          style={{ height: 40, marginBottom: 10 }}
-          textStyle={{ fontSize: 14 }}
-          dropDownContainerStyle={{ maxHeight: 140 }}
-        />
+        <View style={{ zIndex: 1000 }}>
+          <Text style={styles.label}>Currency</Text>
+          <DropDownPicker
+            open={currencyOpen}
+            value={currency}
+            items={currencyItems}
+            setOpen={setCurrencyOpen}
+            setValue={setCurrency}
+            setItems={setCurrencyItems}
+            placeholder="Select currency"
+            listMode="SCROLLVIEW"
+            scrollViewProps={{ nestedScrollEnabled: true }}
+            style={{ height: 40, marginBottom: currencyOpen ? 200 : 10 }}
+            dropDownContainerStyle={{ maxHeight: 180, zIndex: 1000 }}
+            textStyle={{ fontSize: 14 }}
+          />
+        </View>
 
         <Text style={styles.label}>Payer</Text>
         <PayerInput
@@ -159,7 +165,7 @@ export default function AddBillScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20 },
+  container: { padding: 20, paddingBottom: 100 },
   label: { fontWeight: 'bold', marginTop: 10 },
   input: {
     borderWidth: 1,
