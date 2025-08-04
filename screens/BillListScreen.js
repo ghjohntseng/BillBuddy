@@ -1,114 +1,99 @@
+// screens/BillListScreen.js
 import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert
+  StyleSheet,
+  Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { loadBills } from '../utils/storage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const STORAGE_KEY = 'BILLBUDDY_BILLS';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { loadBills, saveBill } from '../utils/storage';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function BillListScreen() {
   const [bills, setBills] = useState([]);
   const navigation = useNavigation();
-
-  const fetchData = async () => {
-    const loaded = await loadBills();
-    setBills(loaded.reverse());
-  };
+  const isFocused = useIsFocused();
 
   useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', fetchData);
-    return unsubscribe;
-  }, [navigation]);
+    const fetch = async () => {
+      const loaded = await loadBills();
+      setBills(loaded);
+    };
+    if (isFocused) fetch();
+  }, [isFocused]);
 
-  const deleteBill = (index) => {
-    Alert.alert('Delete Bill', 'Are you sure you want to delete this bill?', [
+  const handleDelete = (index) => {
+    Alert.alert('Delete Bill', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          const current = await loadBills();
-          current.splice(current.length - 1 - index, 1); // reverse order
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-          fetchData();
-        }
-      }
+          const updated = [...bills];
+          updated.splice(index, 1);
+          setBills(updated);
+          await saveBill(null, updated); // assumes saveBill(null, arr) saves full list
+        },
+      },
     ]);
   };
 
   const renderItem = ({ item, index }) => (
     <TouchableOpacity
-      onPress={() => navigation.navigate('BillDetail', { bill: item })}
-      style={styles.billItem}
+      onPress={() => navigation.navigate('EditBill', { bill: item, index })}
+      style={styles.card}
     >
-      <View style={{ flex: 1 }}>
+      <View style={styles.headerRow}>
         <Text style={styles.title}>{item.title} ({item.currency})</Text>
-        <Text style={styles.meta}>💰 {item.amount} | 🧍 {item.payer}</Text>
-        <Text style={styles.meta}>👥 {item.participants?.join(', ')} | 📅 {item.date}</Text>
+        <View style={styles.dateContainer}>
+          <Text style={styles.date}>{item.date}</Text>
+          <TouchableOpacity onPress={() => handleDelete(index)}>
+            <Ionicons name="trash-outline" size={20} color="gray" style={{ marginLeft: 10, marginTop: 2 }} />
+          </TouchableOpacity>
+        </View>
       </View>
-      <TouchableOpacity onPress={() => deleteBill(index)}>
-        <Text style={styles.delete}>🗑️</Text>
-      </TouchableOpacity>
+      <Text style={styles.detail}>💰 {item.amount}  |  🧍 {item.payer}</Text>
+      <Text style={styles.detail}>👥 {item.participants.join(', ')}</Text>
     </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>📋 All Bills</Text>
+      <Text style={styles.heading}>📋 All Bills</Text>
       <FlatList
         data={bills}
-        keyExtractor={(_, i) => i.toString()}
+        keyExtractor={(_, idx) => idx.toString()}
         renderItem={renderItem}
-        ListEmptyComponent={
-          <Text style={styles.empty}>📭 No bills yet. Add one from the "Add" tab!</Text>
-        }
+        contentContainerStyle={{ paddingBottom: 80 }}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 16
-  },
-  header: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 12
-  },
-  billItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  container: { flex: 1, padding: 16 },
+  heading: { fontSize: 22, fontWeight: 'bold', marginBottom: 12 },
+  card: {
+    backgroundColor: '#fff',
     padding: 12,
-    backgroundColor: '#f3f3f3',
-    borderRadius: 8,
-    marginBottom: 10
+    borderRadius: 10,
+    marginBottom: 12,
+    elevation: 2,
   },
-  title: {
-    fontSize: 16,
-    fontWeight: 'bold'
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  meta: {
-    fontSize: 13,
-    color: '#555'
+  title: { fontSize: 18, fontWeight: 'bold' },
+  dateContainer: { flexDirection: 'row', alignItems: 'center' },
+  date: { fontSize: 14, color: '#555' },
+  detail: {
+    fontSize: 15,
+    marginTop: 6,
+    color: '#333',
   },
-  delete: {
-    fontSize: 20,
-    color: 'red',
-    marginLeft: 12
-  },
-  empty: {
-    marginTop: 30,
-    textAlign: 'center',
-    fontSize: 16,
-    color: '#888'
-  }
 });

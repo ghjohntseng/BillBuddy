@@ -1,5 +1,4 @@
-// AddBillScreen.js
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,9 +10,9 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import DropDownPicker from 'react-native-dropdown-picker';
+import { useFocusEffect } from '@react-navigation/native';
 
 import {
   saveBill,
@@ -21,7 +20,6 @@ import {
   savePayer,
   loadMembers,
 } from '../utils/storage';
-import PayerInput from '../components/PayerInput';
 import ParticipantInput from '../components/ParticipantInput';
 
 export default function AddBillScreen() {
@@ -44,19 +42,25 @@ export default function AddBillScreen() {
     { label: 'TWD', value: 'TWD' },
   ]);
 
-  const [existingPayers, setExistingPayers] = useState([]);
+  const [payerOpen, setPayerOpen] = useState(false);
+  const [payerItems, setPayerItems] = useState([]);
+
   const [allMembers, setAllMembers] = useState([]);
 
-  // 刷新 members 和 payers 数据
+  const loadData = async () => {
+    const members = await loadMembers();
+    const payers = await loadPayers();
+    setAllMembers(members);
+    setPayerItems(members.map((m) => ({ label: m, value: m })));
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
   useFocusEffect(
-    React.useCallback(() => {
-      const fetchData = async () => {
-        const payers = await loadPayers();
-        const members = await loadMembers();
-        setExistingPayers(payers);
-        setAllMembers(members);
-      };
-      fetchData();
+    useCallback(() => {
+      loadData();
     }, [])
   );
 
@@ -131,7 +135,7 @@ export default function AddBillScreen() {
           />
         )}
 
-        <View style={{ zIndex: 1000 }}>
+        <View style={{ zIndex: 2000 }}>
           <Text style={styles.label}>Currency</Text>
           <DropDownPicker
             open={currencyOpen}
@@ -144,17 +148,28 @@ export default function AddBillScreen() {
             listMode="SCROLLVIEW"
             scrollViewProps={{ nestedScrollEnabled: true }}
             style={{ height: 40, marginBottom: currencyOpen ? 200 : 10 }}
-            dropDownContainerStyle={{ maxHeight: 180, zIndex: 1000 }}
+            dropDownContainerStyle={{ maxHeight: 180, zIndex: 2000 }}
             textStyle={{ fontSize: 14 }}
           />
         </View>
 
-        <Text style={styles.label}>Payer</Text>
-        <PayerInput
-          payer={payer}
-          setPayer={setPayer}
-          allMembers={allMembers}
-        />
+        <View style={{ zIndex: 1000 }}>
+          <Text style={styles.label}>Payer</Text>
+          <DropDownPicker
+            open={payerOpen}
+            value={payer}
+            items={payerItems}
+            setOpen={setPayerOpen}
+            setValue={setPayer}
+            setItems={setPayerItems}
+            placeholder="Select payer"
+            listMode="SCROLLVIEW"
+            scrollViewProps={{ nestedScrollEnabled: true }}
+            style={{ height: 40, marginBottom: payerOpen ? 200 : 10 }}
+            dropDownContainerStyle={{ maxHeight: 180, zIndex: 1000 }}
+            textStyle={{ fontSize: 14 }}
+          />
+        </View>
 
         <Text style={styles.label}>Participants</Text>
         <ParticipantInput
