@@ -2,8 +2,8 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import AddBillScreen from './screens/AddBillScreen';
-import SummaryScreen from './screens/SummaryScreen';
 import BillListScreen from './screens/BillListScreen';
+import SummaryScreen from './screens/SummaryScreen';
 
 const Tab = createBottomTabNavigator();
 
