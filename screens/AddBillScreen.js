@@ -1,3 +1,4 @@
+// AddBillScreen.js
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -10,6 +11,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import DropDownPicker from 'react-native-dropdown-picker';
 
@@ -45,15 +47,18 @@ export default function AddBillScreen() {
   const [existingPayers, setExistingPayers] = useState([]);
   const [allMembers, setAllMembers] = useState([]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const payers = await loadPayers();
-      const members = await loadMembers();
-      setExistingPayers(payers);
-      setAllMembers(members);
-    };
-    fetchData();
-  }, []);
+  // 刷新 members 和 payers 数据
+  useFocusEffect(
+    React.useCallback(() => {
+      const fetchData = async () => {
+        const payers = await loadPayers();
+        const members = await loadMembers();
+        setExistingPayers(payers);
+        setAllMembers(members);
+      };
+      fetchData();
+    }, [])
+  );
 
   const handleSave = async () => {
     if (!title || !amount || !payer || participants.length === 0) {
