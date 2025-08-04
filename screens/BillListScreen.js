@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from 'react';
+// screens/BillListScreen.js
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,23 +8,23 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { loadBills, saveBill } from '../utils/storage';
 
 export default function BillListScreen() {
   const [bills, setBills] = useState([]);
   const navigation = useNavigation();
+  const isFocused = useIsFocused();
 
-  useFocusEffect(
-    useCallback(() => {
-      const fetch = async () => {
-        const loaded = await loadBills();
-        setBills(loaded);
-      };
-      fetch();
-    }, [])
-  );
+  const fetchBills = async () => {
+    const loaded = await loadBills();
+    setBills(loaded);
+  };
+
+  useEffect(() => {
+    if (isFocused) fetchBills();
+  }, [isFocused]);
 
   const handleDelete = (index) => {
     Alert.alert('Delete Bill', 'Are you sure you want to delete this bill?', [
@@ -34,7 +35,7 @@ export default function BillListScreen() {
         onPress: async () => {
           const updated = [...bills];
           updated.splice(index, 1);
-          await saveBill(null, updated); // ✅ 正确地覆盖全量
+          await saveBill(updated, true);  // ✅ overwrite entire list
           setBills(updated);
         },
       },
@@ -47,13 +48,11 @@ export default function BillListScreen() {
     return (
       <TouchableOpacity
         style={styles.card}
-        onPress={() => navigation.navigate('EditBill', { bill: item, index })}
+        onPress={() => navigation.navigate('EditBill', { billIndex: index })}
       >
         {/* 第一行 */}
         <View style={styles.rowBetween}>
-          <Text style={styles.title}>
-            {item.title} ({item.currency})
-          </Text>
+          <Text style={styles.title}>{item.title} ({item.currency})</Text>
           <Text style={styles.date}>{item.date}</Text>
         </View>
 

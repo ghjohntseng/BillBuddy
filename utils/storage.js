@@ -11,13 +11,16 @@ export const saveBill = async (bill, overwrite = false, index = -1) => {
 
     if (overwrite) {
       if (Array.isArray(bill)) {
-        // Full overwrite with provided array
+        // Full overwrite
         bills = bill;
       } else if (index >= 0) {
         bills[index] = bill;
+      } else {
+        console.warn('❗ overwrite=true but no array or index provided');
+        return;
       }
-    } else if (bill) {
-      bills.push(bill);
+    } else {
+      if (bill) bills.push(bill);
     }
 
     await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(bills));
@@ -92,6 +95,7 @@ export const deleteMember = async (memberName) => {
   }
 };
 
+// ---------- Utility ----------
 export const clearAllData = async () => {
   try {
     await AsyncStorage.multiRemove([BILLS_KEY, PAYERS_KEY, MEMBERS_KEY]);
