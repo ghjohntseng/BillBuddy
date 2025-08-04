@@ -1,4 +1,3 @@
-// screens/BillListScreen.js
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -9,8 +8,8 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
-import { loadBills, saveBill } from '../utils/storage';
 import { Ionicons } from '@expo/vector-icons';
+import { loadBills, saveBill } from '../utils/storage';
 
 export default function BillListScreen() {
   const [bills, setBills] = useState([]);
@@ -26,7 +25,7 @@ export default function BillListScreen() {
   }, [isFocused]);
 
   const handleDelete = (index) => {
-    Alert.alert('Delete Bill', 'Are you sure?', [
+    Alert.alert('Delete Bill', 'Are you sure you want to delete this bill?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -34,31 +33,42 @@ export default function BillListScreen() {
         onPress: async () => {
           const updated = [...bills];
           updated.splice(index, 1);
+          await saveBill(updated, true); // 全量保存
           setBills(updated);
-          await saveBill(null, updated); // assumes saveBill(null, arr) saves full list
         },
       },
     ]);
   };
 
-  const renderItem = ({ item, index }) => (
-    <TouchableOpacity
-      onPress={() => navigation.navigate('EditBill', { bill: item, index })}
-      style={styles.card}
-    >
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>{item.title} ({item.currency})</Text>
-        <View style={styles.dateContainer}>
+  const renderItem = ({ item, index }) => {
+    if (!item || !item.title) return null;
+
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => navigation.navigate('EditBill', { bill: item, index })}
+      >
+        {/* 第一行 */}
+        <View style={styles.rowBetween}>
+          <Text style={styles.title}>
+            {item.title} ({item.currency})
+          </Text>
           <Text style={styles.date}>{item.date}</Text>
+        </View>
+
+        {/* 第二行 */}
+        <View style={styles.rowBetween}>
+          <Text style={styles.detail}>💰 {item.amount} | 🧍 {item.payer}</Text>
           <TouchableOpacity onPress={() => handleDelete(index)}>
-            <Ionicons name="trash-outline" size={20} color="gray" style={{ marginLeft: 10, marginTop: 2 }} />
+            <Ionicons name="trash-outline" size={20} color="gray" />
           </TouchableOpacity>
         </View>
-      </View>
-      <Text style={styles.detail}>💰 {item.amount}  |  🧍 {item.payer}</Text>
-      <Text style={styles.detail}>👥 {item.participants.join(', ')}</Text>
-    </TouchableOpacity>
-  );
+
+        {/* 第三行 */}
+        <Text style={styles.detail}>👥 {item.participants?.join(', ')}</Text>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -74,26 +84,21 @@ export default function BillListScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  container: { flex: 1, padding: 16, backgroundColor: '#f5f5f5' },
   heading: { fontSize: 22, fontWeight: 'bold', marginBottom: 12 },
   card: {
-    backgroundColor: '#fff',
-    padding: 12,
+    backgroundColor: 'white',
     borderRadius: 10,
+    padding: 12,
     marginBottom: 12,
     elevation: 2,
   },
-  headerRow: {
+  rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   title: { fontSize: 18, fontWeight: 'bold' },
-  dateContainer: { flexDirection: 'row', alignItems: 'center' },
-  date: { fontSize: 14, color: '#555' },
-  detail: {
-    fontSize: 15,
-    marginTop: 6,
-    color: '#333',
-  },
+  date: { fontSize: 14, color: '#888' },
+  detail: { marginTop: 4, fontSize: 15, color: '#333' },
 });

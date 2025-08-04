@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -19,12 +18,14 @@ import {
   savePayer,
   loadMembers,
 } from '../utils/storage';
+import PayerInput from '../components/PayerInput';
+import ParticipantInput from '../components/ParticipantInput';
 
 export default function EditBillScreen({ route, navigation }) {
-  const { billIndex } = route.params;
-  const [bills, setBills] = useState([]);
-  const [bill, setBill] = useState(null);
-  const [date, setDate] = useState(new Date());
+  const { bill, index } = route.params;
+
+  const [currentBill, setCurrentBill] = useState(bill);
+  const [date, setDate] = useState(new Date(bill.date));
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [currencyItems, setCurrencyItems] = useState([
@@ -36,33 +37,30 @@ export default function EditBillScreen({ route, navigation }) {
     { label: 'GBP', value: 'GBP' },
     { label: 'TWD', value: 'TWD' },
   ]);
+
   const [allMembers, setAllMembers] = useState([]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const loadedBills = await loadBills();
+  React.useEffect(() => {
+    const fetch = async () => {
       const members = await loadMembers();
-      const current = loadedBills[billIndex];
-      setBills(loadedBills);
-      setBill(current);
-      setDate(new Date(current.date));
       setAllMembers(members);
     };
-    fetchData();
+    fetch();
   }, []);
 
   const handleSave = async () => {
-    const updatedBills = [...bills];
-    updatedBills[billIndex] = {
-      ...bill,
+    const updatedBill = {
+      ...currentBill,
       date: date.toISOString().split('T')[0],
     };
-    await saveBill(updatedBills[billIndex]);
-    await savePayer(bill.payer);
+
+    const allBills = await loadBills();
+    allBills[index] = updatedBill;
+
+    await saveBill(updatedBill, true); // assumes overwrite mode
+    await savePayer(updatedBill.payer);
     navigation.goBack();
   };
-
-  if (!bill) return null;
 
   return (
     <KeyboardAvoidingView
@@ -73,15 +71,19 @@ export default function EditBillScreen({ route, navigation }) {
         <Text style={styles.label}>Title</Text>
         <TextInput
           style={styles.input}
-          value={bill.title}
-          onChangeText={(text) => setBill({ ...bill, title: text })}
+          value={currentBill.title}
+          onChangeText={(text) =>
+            setCurrentBill({ ...currentBill, title: text })
+          }
         />
 
         <Text style={styles.label}>Amount</Text>
         <TextInput
           style={styles.input}
-          value={String(bill.amount)}
-          onChangeText={(text) => setBill({ ...bill, amount: parseFloat(text) })}
+          value={String(currentBill.amount)}
+          onChangeText={(text) =>
+            setCurrentBill({ ...currentBill, amount: parseFloat(text) || 0 })
+          }
           keyboardType="numeric"
         />
 
@@ -107,14 +109,32 @@ export default function EditBillScreen({ route, navigation }) {
         <Text style={styles.label}>Currency</Text>
         <DropDownPicker
           open={currencyOpen}
-          value={bill.currency}
+          value={currentBill.currency}
           items={currencyItems}
           setOpen={setCurrencyOpen}
-          setValue={(val) => setBill({ ...bill, currency: val })}
+          setValue={(val) =>
+            setCurrentBill({ ...currentBill, currency: val() })
+          }
           setItems={setCurrencyItems}
           style={{ height: 40, marginBottom: currencyOpen ? 200 : 10 }}
           textStyle={{ fontSize: 14 }}
           dropDownContainerStyle={{ maxHeight: 140 }}
+        />
+
+        <Text style={styles.label}>Payer</Text>
+        <PayerInput
+          payer={currentBill.payer}
+          setPayer={(payer) => setCurrentBill({ ...currentBill, payer })}
+          allMembers={allMembers}
+        />
+
+        <Text style={styles.label}>Participants</Text>
+        <ParticipantInput
+          participants={currentBill.participants}
+          setParticipants={(list) =>
+            setCurrentBill({ ...currentBill, participants: list })
+          }
+          allMembers={allMembers}
         />
 
         <Button title="💾 Save Changes" onPress={handleSave} />

@@ -4,61 +4,42 @@ const BILLS_KEY = '@bills';
 const PAYERS_KEY = '@payers';
 const MEMBERS_KEY = '@allMembers';
 
-// ----------------- Bills -----------------
-
-// 支持 overwrite 模式（编辑账单）
-export const saveBill = async (bill, overwrite = false, index = null) => {
-  try {
-    const existing = await loadBills();
-
-    let updated;
-    if (overwrite && index !== null && index >= 0 && index < existing.length) {
-      updated = [...existing];
-      updated[index] = bill;
-    } else {
-      updated = [...existing, bill];
-    }
-
-    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('❌ Failed to save bill:', e);
-  }
-};
-
+//
+// ---------------------- Bills ----------------------
+//
 export const loadBills = async () => {
   try {
     const stored = await AsyncStorage.getItem(BILLS_KEY);
-    return stored ? JSON.parse(stored) : [];
+    const parsed = stored ? JSON.parse(stored) : [];
+    const filtered = parsed.filter((b) => b && b.title); // 清除无效项
+    if (filtered.length !== parsed.length) {
+      await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(filtered));
+    }
+    return filtered;
   } catch (e) {
     console.error('❌ Failed to load bills:', e);
     return [];
   }
 };
 
-export const deleteBill = async (indexToDelete) => {
+export const saveBill = async (bill, overwrite = false) => {
   try {
-    const current = await loadBills();
-    const updated = current.filter((_, i) => i !== indexToDelete);
-    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('❌ Failed to delete bill:', e);
-  }
-};
-
-// ----------------- Payers -----------------
-
-export const savePayer = async (payerName) => {
-  try {
-    const existing = await loadPayers();
-    if (!existing.includes(payerName)) {
-      const updated = [...existing, payerName];
-      await AsyncStorage.setItem(PAYERS_KEY, JSON.stringify(updated));
+    if (overwrite && Array.isArray(bill)) {
+      const filtered = bill.filter((b) => b && b.title);
+      await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(filtered));
+    } else if (bill) {
+      const existing = await loadBills();
+      const updated = [...existing, bill];
+      await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
     }
   } catch (e) {
-    console.error('❌ Failed to save payer:', e);
+    console.error('❌ Failed to save bill:', e);
   }
 };
 
+//
+// ---------------------- Payers ----------------------
+//
 export const loadPayers = async () => {
   try {
     const stored = await AsyncStorage.getItem(PAYERS_KEY);
@@ -69,20 +50,21 @@ export const loadPayers = async () => {
   }
 };
 
-// ----------------- Members -----------------
-
-export const saveMember = async (memberName) => {
+export const savePayer = async (payer) => {
   try {
-    const existing = await loadMembers();
-    if (!existing.includes(memberName)) {
-      const updated = [...existing, memberName];
-      await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+    const existing = await loadPayers();
+    if (!existing.includes(payer)) {
+      const updated = [...existing, payer];
+      await AsyncStorage.setItem(PAYERS_KEY, JSON.stringify(updated));
     }
   } catch (e) {
-    console.error('❌ Failed to save member:', e);
+    console.error('❌ Failed to save payer:', e);
   }
 };
 
+//
+// ---------------------- Members ----------------------
+//
 export const loadMembers = async () => {
   try {
     const stored = await AsyncStorage.getItem(MEMBERS_KEY);
@@ -93,18 +75,31 @@ export const loadMembers = async () => {
   }
 };
 
-export const deleteMember = async (memberName) => {
+export const saveMember = async (name) => {
   try {
-    const members = await loadMembers();
-    const updated = members.filter((m) => m !== memberName);
+    const existing = await loadMembers();
+    if (!existing.includes(name)) {
+      const updated = [...existing, name];
+      await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+    }
+  } catch (e) {
+    console.error('❌ Failed to save member:', e);
+  }
+};
+
+export const deleteMember = async (name) => {
+  try {
+    const existing = await loadMembers();
+    const updated = existing.filter((m) => m !== name);
     await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
   } catch (e) {
     console.error('❌ Failed to delete member:', e);
   }
 };
 
-// ----------------- Utility -----------------
-
+//
+// ---------------------- Utility ----------------------
+//
 export const clearAllData = async () => {
   try {
     await AsyncStorage.multiRemove([BILLS_KEY, PAYERS_KEY, MEMBERS_KEY]);
