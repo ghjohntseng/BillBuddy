@@ -1,5 +1,3 @@
-// screens/BillListScreen.js
-
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -9,6 +7,7 @@ import {
   TouchableOpacity,
   Alert
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { loadBills } from '../utils/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -16,6 +15,7 @@ const STORAGE_KEY = 'BILLBUDDY_BILLS';
 
 export default function BillListScreen() {
   const [bills, setBills] = useState([]);
+  const navigation = useNavigation();
 
   const fetchData = async () => {
     const loaded = await loadBills();
@@ -23,8 +23,9 @@ export default function BillListScreen() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const unsubscribe = navigation.addListener('focus', fetchData);
+    return unsubscribe;
+  }, [navigation]);
 
   const deleteBill = (index) => {
     Alert.alert('Delete Bill', 'Are you sure you want to delete this bill?', [
@@ -43,7 +44,10 @@ export default function BillListScreen() {
   };
 
   const renderItem = ({ item, index }) => (
-    <View style={styles.billItem}>
+    <TouchableOpacity
+      onPress={() => navigation.navigate('BillDetail', { bill: item })}
+      style={styles.billItem}
+    >
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{item.title} ({item.currency})</Text>
         <Text style={styles.meta}>💰 {item.amount} | 🧍 {item.payer}</Text>
@@ -52,7 +56,7 @@ export default function BillListScreen() {
       <TouchableOpacity onPress={() => deleteBill(index)}>
         <Text style={styles.delete}>🗑️</Text>
       </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -62,6 +66,9 @@ export default function BillListScreen() {
         data={bills}
         keyExtractor={(_, i) => i.toString()}
         renderItem={renderItem}
+        ListEmptyComponent={
+          <Text style={styles.empty}>📭 No bills yet. Add one from the "Add" tab!</Text>
+        }
       />
     </View>
   );
@@ -97,5 +104,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: 'red',
     marginLeft: 12
+  },
+  empty: {
+    marginTop: 30,
+    textAlign: 'center',
+    fontSize: 16,
+    color: '#888'
   }
 });
