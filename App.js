@@ -8,6 +8,7 @@ import AddBillScreen from './screens/AddBillScreen';
 import BillListScreen from './screens/BillListScreen';
 import SummaryScreen from './screens/SummaryScreen';
 import BillDetailScreen from './screens/BillDetailScreen';
+import PeopleScreen from './screens/PeopleScreen'; 
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -21,6 +22,7 @@ function TabNavigator() {
           if (route.name === 'Bills') iconName = 'list';
           else if (route.name === 'Add') iconName = 'add';
           else if (route.name === 'Summary') iconName = 'calculator';
+          else if (route.name === 'People') iconName = 'settings';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: '#007AFF',
@@ -30,6 +32,7 @@ function TabNavigator() {
       <Tab.Screen name="Bills" component={BillListScreen} />
       <Tab.Screen name="Add" component={AddBillScreen} />
       <Tab.Screen name="Summary" component={SummaryScreen} />
+      <Tab.Screen name="People" component={PeopleScreen} /> 
     </Tab.Navigator>
   );
 }

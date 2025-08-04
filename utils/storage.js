@@ -1,76 +1,90 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const BILLS_KEY = 'BILLBUDDY_BILLS';
-const PAYERS_KEY = 'BILLBUDDY_PAYERS';
-const PARTICIPANTS_KEY = 'BILLBUDDY_PARTICIPANTS';
+const BILLS_KEY = '@bills';
+const PAYERS_KEY = '@payers';
+const MEMBERS_KEY = '@allMembers';
 
-// 保存账单
+// ----------------- Bills -----------------
 export const saveBill = async (bill) => {
   try {
-    const stored = await AsyncStorage.getItem(BILLS_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    parsed.push(bill);
-    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(parsed));
-  } catch (error) {
-    console.error('❌ Failed to save bill:', error);
+    const existing = await loadBills();
+    const updated = [...existing, bill];
+    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('❌ Failed to save bill:', e);
   }
 };
 
-// 加载账单
 export const loadBills = async () => {
   try {
     const stored = await AsyncStorage.getItem(BILLS_KEY);
     return stored ? JSON.parse(stored) : [];
-  } catch (error) {
-    console.error('❌ Failed to load bills:', error);
+  } catch (e) {
+    console.error('❌ Failed to load bills:', e);
     return [];
   }
 };
 
-// 保存 Payer（并避免重复）
-export const savePayer = async (name) => {
+// ----------------- Payers -----------------
+export const savePayer = async (payerName) => {
   try {
-    const stored = await AsyncStorage.getItem(PAYERS_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    if (!parsed.includes(name)) {
-      parsed.push(name);
-      await AsyncStorage.setItem(PAYERS_KEY, JSON.stringify(parsed));
+    const existing = await loadPayers();
+    if (!existing.includes(payerName)) {
+      const updated = [...existing, payerName];
+      await AsyncStorage.setItem(PAYERS_KEY, JSON.stringify(updated));
     }
-  } catch (error) {
-    console.error('❌ Failed to save payer:', error);
+  } catch (e) {
+    console.error('❌ Failed to save payer:', e);
   }
 };
 
-// 加载 Payer 列表
 export const loadPayers = async () => {
   try {
     const stored = await AsyncStorage.getItem(PAYERS_KEY);
     return stored ? JSON.parse(stored) : [];
-  } catch (error) {
-    console.error('❌ Failed to load payers:', error);
+  } catch (e) {
+    console.error('❌ Failed to load payers:', e);
     return [];
   }
 };
 
-// 保存参与人（避免重复）
-export const saveParticipants = async (names) => {
+// ----------------- All Members -----------------
+export const saveMember = async (memberName) => {
   try {
-    const stored = await AsyncStorage.getItem(PARTICIPANTS_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
-    const merged = Array.from(new Set([...parsed, ...names]));
-    await AsyncStorage.setItem(PARTICIPANTS_KEY, JSON.stringify(merged));
-  } catch (error) {
-    console.error('❌ Failed to save participants:', error);
+    const existing = await loadMembers();
+    if (!existing.includes(memberName)) {
+      const updated = [...existing, memberName];
+      await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+    }
+  } catch (e) {
+    console.error('❌ Failed to save member:', e);
   }
 };
 
-// 加载参与人
-export const loadParticipants = async () => {
+export const loadMembers = async () => {
   try {
-    const stored = await AsyncStorage.getItem(PARTICIPANTS_KEY);
+    const stored = await AsyncStorage.getItem(MEMBERS_KEY);
     return stored ? JSON.parse(stored) : [];
-  } catch (error) {
-    console.error('❌ Failed to load participants:', error);
+  } catch (e) {
+    console.error('❌ Failed to load members:', e);
     return [];
+  }
+};
+
+export const deleteMember = async (memberName) => {
+  try {
+    const members = await loadMembers();
+    const updated = members.filter((m) => m !== memberName);
+    await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('❌ Failed to delete member:', e);
+  }
+};
+
+export const clearAllData = async () => {
+  try {
+    await AsyncStorage.multiRemove([BILLS_KEY, PAYERS_KEY, MEMBERS_KEY]);
+  } catch (e) {
+    console.error('❌ Failed to clear all data:', e);
   }
 };

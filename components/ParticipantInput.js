@@ -1,89 +1,108 @@
 import React, { useState } from 'react';
 import {
   View,
-  TextInput,
-  FlatList,
   Text,
   TouchableOpacity,
+  FlatList,
   StyleSheet,
+  Modal,
 } from 'react-native';
 
-export default function ParticipantInput({ participants, setParticipants }) {
-  const [input, setInput] = useState('');
+export default function ParticipantInput({ participants, setParticipants, allMembers = [] }) {
+  const [modalVisible, setModalVisible] = useState(false);
 
-  const handleAdd = () => {
-    const name = input.trim();
-    if (name && !participants.includes(name)) {
+  const toggleSelection = (name) => {
+    if (participants.includes(name)) {
+      setParticipants(participants.filter((p) => p !== name));
+    } else {
       setParticipants([...participants, name]);
-      setInput('');
     }
   };
 
-  const handleRemove = (nameToRemove) => {
-    setParticipants(participants.filter((p) => p !== nameToRemove));
-  };
-
   return (
-    <View>
-      <View style={styles.inputRow}>
-        <TextInput
-          style={styles.input}
-          placeholder="Add participant"
-          value={input}
-          onChangeText={setInput}
-          onSubmitEditing={handleAdd}
-        />
-        <TouchableOpacity onPress={handleAdd}>
-          <Text style={styles.addBtn}>Add</Text>
-        </TouchableOpacity>
-      </View>
+    <View style={{ marginBottom: 10 }}>
+      <TouchableOpacity
+        style={styles.selector}
+        onPress={() => setModalVisible(true)}
+      >
+        <Text style={styles.selectorText}>
+          {participants.length > 0 ? participants.join(', ') : 'Select participants'}
+        </Text>
+      </TouchableOpacity>
 
-      <FlatList
-        horizontal
-        data={participants}
-        keyExtractor={(item) => item}
-        renderItem={({ item }) => (
+      <Modal visible={modalVisible} animationType="slide">
+        <View style={styles.modalContainer}>
+          <Text style={styles.modalTitle}>Select Participants</Text>
+          <FlatList
+            data={allMembers}
+            keyExtractor={(item) => item}
+            renderItem={({ item }) => {
+              const selected = participants.includes(item);
+              return (
+                <TouchableOpacity
+                  style={[styles.item, selected && styles.selectedItem]}
+                  onPress={() => toggleSelection(item)}
+                >
+                  <Text style={[styles.itemText, selected && styles.selectedText]}>
+                    {selected ? '✓ ' : ''}{item}
+                  </Text>
+                </TouchableOpacity>
+              );
+            }}
+          />
           <TouchableOpacity
-            onPress={() => handleRemove(item)}
-            style={styles.tag}
+            onPress={() => setModalVisible(false)}
+            style={styles.doneBtn}
           >
-            <Text>{item} ✕</Text>
+            <Text style={styles.doneText}>Done</Text>
           </TouchableOpacity>
-        )}
-        contentContainerStyle={styles.tagList}
-      />
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  input: {
-    flex: 1,
+  selector: {
     borderWidth: 1,
     borderColor: '#ccc',
-    padding: 8,
+    padding: 10,
     borderRadius: 5,
-    marginRight: 8,
+    backgroundColor: '#f5f5f5',
   },
-  addBtn: {
-    color: '#007AFF',
+  selectorText: {
+    color: '#000',
+  },
+  modalContainer: {
+    flex: 1,
+    padding: 20,
+    marginTop: 50,
+  },
+  modalTitle: {
+    fontSize: 18,
+    marginBottom: 10,
     fontWeight: 'bold',
   },
-  tagList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  item: {
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderColor: '#eee',
   },
-  tag: {
-    backgroundColor: '#eee',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 15,
-    marginRight: 8,
-    marginBottom: 6,
+  selectedItem: {
+    backgroundColor: '#d3f4ff',
+  },
+  itemText: {
+    fontSize: 16,
+  },
+  selectedText: {
+    fontWeight: 'bold',
+  },
+  doneBtn: {
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  doneText: {
+    color: '#007AFF',
+    fontSize: 16,
   },
 });

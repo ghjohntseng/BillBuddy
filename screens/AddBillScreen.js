@@ -1,3 +1,4 @@
+// AddBillScreen.js (with react-native-dropdown-picker for Currency)
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -6,27 +7,53 @@ import {
   Button,
   StyleSheet,
   TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Picker } from '@react-native-picker/picker';
-import { saveBill, loadPayers, savePayer } from '../utils/storage';
+import DropDownPicker from 'react-native-dropdown-picker';
+
+import {
+  saveBill,
+  loadPayers,
+  savePayer,
+  loadMembers,
+} from '../utils/storage';
 import PayerInput from '../components/PayerInput';
 import ParticipantInput from '../components/ParticipantInput';
-
-const currencyOptions = ['USD', 'CAD', 'CNY', 'JPY', 'EUR', 'GBP', 'TWD'];
 
 export default function AddBillScreen() {
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('USD');
-  const [payer, setPayer] = useState('');
-  const [participants, setParticipants] = useState([]);
   const [date, setDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [payer, setPayer] = useState('');
+  const [participants, setParticipants] = useState([]);
+
+  const [currency, setCurrency] = useState('USD');
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [currencyItems, setCurrencyItems] = useState([
+    { label: 'USD', value: 'USD' },
+    { label: 'CAD', value: 'CAD' },
+    { label: 'CNY', value: 'CNY' },
+    { label: 'JPY', value: 'JPY' },
+    { label: 'EUR', value: 'EUR' },
+    { label: 'GBP', value: 'GBP' },
+    { label: 'TWD', value: 'TWD' },
+  ]);
+
   const [existingPayers, setExistingPayers] = useState([]);
+  const [allMembers, setAllMembers] = useState([]);
 
   useEffect(() => {
-    loadPayers().then(setExistingPayers);
+    const fetchData = async () => {
+      const payers = await loadPayers();
+      const members = await loadMembers();
+      setExistingPayers(payers);
+      setAllMembers(members);
+    };
+    fetchData();
   }, []);
 
   const handleSave = async () => {
@@ -56,67 +83,78 @@ export default function AddBillScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Title</Text>
-      <TextInput
-        style={styles.input}
-        value={title}
-        onChangeText={setTitle}
-        placeholder="e.g. Airbnb"
-      />
-
-      <Text style={styles.label}>Amount</Text>
-      <TextInput
-        style={styles.input}
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="numeric"
-        placeholder="$"
-      />
-
-      <Text style={styles.label}>Currency</Text>
-      <View style={styles.pickerBox}>
-        <Picker selectedValue={currency} onValueChange={setCurrency}>
-          {currencyOptions.map((cur) => (
-            <Picker.Item key={cur} label={cur} value={cur} />
-          ))}
-        </Picker>
-      </View>
-
-      <Text style={styles.label}>Payer</Text>
-      <PayerInput
-        payer={payer}
-        setPayer={setPayer}
-        existingPayers={existingPayers}
-      />
-
-      <Text style={styles.label}>Participants</Text>
-      <ParticipantInput
-        participants={participants}
-        setParticipants={setParticipants}
-      />
-
-      <Text style={styles.label}>Date</Text>
-      <TouchableOpacity
-        onPress={() => setShowDatePicker(true)}
-        style={styles.dateBox}
-      >
-        <Text>{date.toISOString().split('T')[0]}</Text>
-      </TouchableOpacity>
-      {showDatePicker && (
-        <DateTimePicker
-          value={date}
-          mode="date"
-          display="default"
-          onChange={(event, selectedDate) => {
-            setShowDatePicker(false);
-            if (selectedDate) setDate(selectedDate);
-          }}
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.label}>Title</Text>
+        <TextInput
+          style={styles.input}
+          value={title}
+          onChangeText={setTitle}
+          placeholder="e.g. Airbnb"
         />
-      )}
 
-      <Button title="➕ Save Bill" onPress={handleSave} />
-    </View>
+        <Text style={styles.label}>Amount</Text>
+        <TextInput
+          style={styles.input}
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="numeric"
+          placeholder="$"
+        />
+
+        <Text style={styles.label}>Date</Text>
+        <TouchableOpacity
+          onPress={() => setShowDatePicker(true)}
+          style={styles.dateBox}
+        >
+          <Text>{date.toISOString().split('T')[0]}</Text>
+        </TouchableOpacity>
+        {showDatePicker && (
+          <DateTimePicker
+            value={date}
+            mode="date"
+            display="default"
+            onChange={(event, selectedDate) => {
+              setShowDatePicker(false);
+              if (selectedDate) setDate(selectedDate);
+            }}
+          />
+        )}
+
+        <Text style={styles.label}>Currency</Text>
+        <DropDownPicker
+          open={currencyOpen}
+          value={currency}
+          items={currencyItems}
+          setOpen={setCurrencyOpen}
+          setValue={setCurrency}
+          setItems={setCurrencyItems}
+          placeholder="Select currency"
+          style={{ height: 40, marginBottom: 10 }}
+          textStyle={{ fontSize: 14 }}
+          dropDownContainerStyle={{ maxHeight: 140 }}
+        />
+
+        <Text style={styles.label}>Payer</Text>
+        <PayerInput
+          payer={payer}
+          setPayer={setPayer}
+          allMembers={allMembers}
+        />
+
+        <Text style={styles.label}>Participants</Text>
+        <ParticipantInput
+          participants={participants}
+          setParticipants={setParticipants}
+          allMembers={allMembers}
+        />
+
+        <Button title="➕ Save Bill" onPress={handleSave} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -127,12 +165,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ccc',
     padding: 8,
-    borderRadius: 5,
-    marginBottom: 10,
-  },
-  pickerBox: {
-    borderWidth: 1,
-    borderColor: '#ccc',
     borderRadius: 5,
     marginBottom: 10,
   },

@@ -1,66 +1,92 @@
 import React, { useState } from 'react';
 import {
   View,
-  TextInput,
-  FlatList,
   Text,
   TouchableOpacity,
+  FlatList,
   StyleSheet,
+  Modal,
 } from 'react-native';
 
-export default function PayerInput({ payer, setPayer, existingPayers = [] }) {
-  const [query, setQuery] = useState('');
-
-  const filtered = existingPayers?.filter((name) =>
-    name.toLowerCase().includes(query.toLowerCase())
-  );
-
-  const handleSelect = (name) => {
-    setPayer(name);
-    setQuery(name);
-  };
+export default function PayerInput({ payer, setPayer, allMembers = [] }) {
+  const [modalVisible, setModalVisible] = useState(false);
 
   return (
-    <View>
-      <TextInput
-        style={styles.input}
-        value={query}
-        placeholder="e.g. John"
-        onChangeText={(text) => {
-          setQuery(text);
-          setPayer(text); // 设置当前输入值为 payer
-        }}
-      />
-      {query.length > 0 && filtered.length > 0 && (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.suggestion}
-              onPress={() => handleSelect(item)}
-            >
-              <Text>{item}</Text>
-            </TouchableOpacity>
-          )}
-        />
-      )}
+    <View style={{ marginBottom: 10 }}>
+      <TouchableOpacity
+        style={styles.selector}
+        onPress={() => setModalVisible(true)}
+      >
+        <Text style={styles.selectorText}>
+          {payer ? payer : 'Select a payer'}
+        </Text>
+      </TouchableOpacity>
+
+      <Modal visible={modalVisible} animationType="slide">
+        <View style={styles.modalContainer}>
+          <Text style={styles.modalTitle}>Select a Payer</Text>
+          <FlatList
+            data={allMembers}
+            keyExtractor={(item) => item}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.item}
+                onPress={() => {
+                  setPayer(item);
+                  setModalVisible(false);
+                }}
+              >
+                <Text style={styles.itemText}>{item}</Text>
+              </TouchableOpacity>
+            )}
+          />
+          <TouchableOpacity
+            onPress={() => setModalVisible(false)}
+            style={styles.cancelBtn}
+          >
+            <Text style={styles.cancelText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  input: {
+  selector: {
     borderWidth: 1,
     borderColor: '#ccc',
-    padding: 8,
+    padding: 10,
     borderRadius: 5,
-    marginBottom: 5,
+    backgroundColor: '#f5f5f5',
   },
-  suggestion: {
-    padding: 8,
-    backgroundColor: '#f0f0f0',
+  selectorText: {
+    color: '#000',
+  },
+  modalContainer: {
+    flex: 1,
+    padding: 20,
+    marginTop: 50,
+  },
+  modalTitle: {
+    fontSize: 18,
+    marginBottom: 10,
+    fontWeight: 'bold',
+  },
+  item: {
+    paddingVertical: 15,
     borderBottomWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#eee',
+  },
+  itemText: {
+    fontSize: 16,
+  },
+  cancelBtn: {
+    marginTop: 20,
+    alignItems: 'center',
+  },
+  cancelText: {
+    color: 'red',
+    fontSize: 16,
   },
 });
