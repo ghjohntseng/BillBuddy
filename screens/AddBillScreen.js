@@ -1,3 +1,4 @@
+// screens/AddBillScreen.js
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -13,24 +14,26 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import DropDownPicker from 'react-native-dropdown-picker';
 import { useFocusEffect } from '@react-navigation/native';
-
+import ParticipantInput from '../components/ParticipantInput';
 import {
   saveBill,
   loadPayers,
   savePayer,
   loadMembers,
 } from '../utils/storage';
-import ParticipantInput from '../components/ParticipantInput';
+import { useEvent } from '../utils/EventContext';
 
 export default function AddBillScreen() {
+  const { selectedEvent } = useEvent();
+
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [payer, setPayer] = useState('');
   const [participants, setParticipants] = useState([]);
-
   const [currency, setCurrency] = useState('USD');
+
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [currencyItems, setCurrencyItems] = useState([
     { label: 'USD', value: 'USD' },
@@ -44,24 +47,23 @@ export default function AddBillScreen() {
 
   const [payerOpen, setPayerOpen] = useState(false);
   const [payerItems, setPayerItems] = useState([]);
-
   const [allMembers, setAllMembers] = useState([]);
 
   const loadData = async () => {
-    const members = await loadMembers();
-    const payers = await loadPayers();
+    const members = await loadMembers(selectedEvent);
+    const payers = await loadPayers(selectedEvent);
     setAllMembers(members);
     setPayerItems(members.map((m) => ({ label: m, value: m })));
   };
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [selectedEvent]);
 
   useFocusEffect(
     useCallback(() => {
       loadData();
-    }, [])
+    }, [selectedEvent])
   );
 
   const handleSave = async () => {
@@ -79,8 +81,9 @@ export default function AddBillScreen() {
       date: date.toISOString().split('T')[0],
     };
 
-    await saveBill(bill);
-    await savePayer(payer);
+    await saveBill(bill, selectedEvent);
+    await savePayer(payer, selectedEvent);
+
     setTitle('');
     setAmount('');
     setCurrency('USD');
@@ -95,17 +98,9 @@ export default function AddBillScreen() {
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Title</Text>
-        <TextInput
-          style={styles.input}
-          value={title}
-          onChangeText={setTitle}
-          placeholder="e.g. Airbnb"
-        />
+        <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="e.g. Airbnb" />
 
         <Text style={styles.label}>Amount</Text>
         <TextInput
@@ -117,10 +112,7 @@ export default function AddBillScreen() {
         />
 
         <Text style={styles.label}>Date</Text>
-        <TouchableOpacity
-          onPress={() => setShowDatePicker(true)}
-          style={styles.dateBox}
-        >
+        <TouchableOpacity onPress={() => setShowDatePicker(true)} style={styles.dateBox}>
           <Text>{date.toISOString().split('T')[0]}</Text>
         </TouchableOpacity>
         {showDatePicker && (
@@ -145,11 +137,10 @@ export default function AddBillScreen() {
             setValue={setCurrency}
             setItems={setCurrencyItems}
             placeholder="Select currency"
-            listMode="SCROLLVIEW"
-            scrollViewProps={{ nestedScrollEnabled: true }}
             style={{ height: 40, marginBottom: currencyOpen ? 200 : 10 }}
             dropDownContainerStyle={{ maxHeight: 180, zIndex: 2000 }}
             textStyle={{ fontSize: 14 }}
+            listMode="SCROLLVIEW"
           />
         </View>
 
@@ -163,11 +154,10 @@ export default function AddBillScreen() {
             setValue={setPayer}
             setItems={setPayerItems}
             placeholder="Select payer"
-            listMode="SCROLLVIEW"
-            scrollViewProps={{ nestedScrollEnabled: true }}
             style={{ height: 40, marginBottom: payerOpen ? 200 : 10 }}
             dropDownContainerStyle={{ maxHeight: 180, zIndex: 1000 }}
             textStyle={{ fontSize: 14 }}
+            listMode="SCROLLVIEW"
           />
         </View>
 

@@ -1,17 +1,21 @@
+// App.js
 import React from 'react';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
-import { useColorScheme } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useColorScheme } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import EventsScreen from './screens/EventsScreen';
 import AddBillScreen from './screens/AddBillScreen';
 import BillListScreen from './screens/BillListScreen';
 import SummaryScreen from './screens/SummaryScreen';
+import PeopleScreen from './screens/PeopleScreen';
 import BillDetailScreen from './screens/BillDetailScreen';
 import EditBillScreen from './screens/EditBillScreen';
-import PeopleScreen from './screens/PeopleScreen';
-import { LightTheme, DarkThemeCustom } from './constants/theme'; // 👈 引入你刚刚创建的主题
+
+import { LightTheme, DarkThemeCustom } from './constants/theme';
+import { EventProvider } from './utils/EventContext'; // ✅ 注入 Provider
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -25,7 +29,7 @@ function TabNavigator() {
           if (route.name === 'Bills') iconName = 'list';
           else if (route.name === 'Add') iconName = 'add';
           else if (route.name === 'Summary') iconName = 'calculator';
-          else if (route.name === 'People') iconName = 'settings';
+          else if (route.name === 'People') iconName = 'people';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: '#007AFF',
@@ -41,27 +45,34 @@ function TabNavigator() {
 }
 
 export default function App() {
-  const colorScheme = useColorScheme(); // 👈 检测系统主题
+  const colorScheme = useColorScheme();
 
   return (
-    <NavigationContainer theme={colorScheme === 'dark' ? DarkThemeCustom : LightTheme}>
-      <Stack.Navigator>
-        <Stack.Screen
-          name="Home"
-          component={TabNavigator}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="BillDetail"
-          component={BillDetailScreen}
-          options={{ title: 'Bill Details' }}
-        />
-        <Stack.Screen
-          name="EditBill"
-          component={EditBillScreen}
-          options={{ title: 'Edit Bill' }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <EventProvider>
+      <NavigationContainer theme={colorScheme === 'dark' ? DarkThemeCustom : LightTheme}>
+        <Stack.Navigator>
+          <Stack.Screen
+            name="Events"
+            component={EventsScreen}
+            options={{ title: 'Select Event', headerShown: true }}
+          />
+          <Stack.Screen
+            name="Home"
+            component={TabNavigator}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="BillDetail"
+            component={BillDetailScreen}
+            options={{ title: 'Bill Details' }}
+          />
+          <Stack.Screen
+            name="EditBill"
+            component={EditBillScreen}
+            options={{ title: 'Edit Bill' }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </EventProvider>
   );
 }

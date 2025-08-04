@@ -4,19 +4,22 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, Button } from 'react-native';
 import { summarizeByCurrency } from '../utils/settle';
 import { loadBills } from '../utils/storage';
+import { useEvent } from '../utils/EventContext';
 
 export default function SummaryScreen() {
   const [summary, setSummary] = useState({});
+  const { selectedEvent } = useEvent();
 
   const calculateSummary = async () => {
-    const bills = await loadBills();
+    if (!selectedEvent) return;
+    const bills = await loadBills(selectedEvent);
     const result = summarizeByCurrency(bills);
     setSummary(result);
   };
 
   useEffect(() => {
     calculateSummary();
-  }, []);
+  }, [selectedEvent]);
 
   return (
     <View style={styles.container}>

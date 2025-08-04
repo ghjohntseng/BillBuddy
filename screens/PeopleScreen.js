@@ -1,5 +1,5 @@
 // screens/PeopleScreen.js
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import {
   View,
   TextInput,
@@ -9,34 +9,37 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { EventContext } from '../utils/EventContext';
+import { loadMembers, saveMember, deleteMember } from '../utils/storage';
 
 export default function PeopleScreen() {
+  const { selectedEvent } = useContext(EventContext);
   const [members, setMembers] = useState([]);
   const [input, setInput] = useState('');
 
   useEffect(() => {
-    AsyncStorage.getItem('@allMembers').then((data) => {
-      if (data) setMembers(JSON.parse(data));
-    });
-  }, []);
+    if (selectedEvent) {
+      fetchMembers();
+    }
+  }, [selectedEvent]);
 
-  const saveMembers = async (updated) => {
-    setMembers(updated);
-    await AsyncStorage.setItem('@allMembers', JSON.stringify(updated));
+  const fetchMembers = async () => {
+    const list = await loadMembers(selectedEvent);
+    setMembers(list);
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     const name = input.trim();
     if (name && !members.includes(name)) {
-      saveMembers([...members, name]);
+      await saveMember(name, selectedEvent);
       setInput('');
+      fetchMembers();
     }
   };
 
-  const handleRemove = (name) => {
-    const filtered = members.filter((m) => m !== name);
-    saveMembers(filtered);
+  const handleRemove = async (name) => {
+    await deleteMember(name, selectedEvent);
+    fetchMembers();
   };
 
   return (

@@ -1,17 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getSelectedEventKey } from './EventContext';
 
-const BILLS_KEY = '@bills';
-const PAYERS_KEY = '@payers';
-const MEMBERS_KEY = '@allMembers';
+// Helper to get scoped storage key
+const getKey = (baseKey, selectedEvent) => `@${baseKey}_${selectedEvent}`;
 
 // ---------- Bills ----------
-export const saveBill = async (bill, overwrite = false, index = -1) => {
+export const saveBill = async (bill, selectedEvent, overwrite = false, index = -1) => {
   try {
-    let bills = await loadBills();
+    const key = getKey('bills', selectedEvent);
+    let bills = await loadBills(selectedEvent);
 
     if (overwrite) {
       if (Array.isArray(bill)) {
-        // Full overwrite
         bills = bill;
       } else if (index >= 0) {
         bills[index] = bill;
@@ -23,15 +23,16 @@ export const saveBill = async (bill, overwrite = false, index = -1) => {
       if (bill) bills.push(bill);
     }
 
-    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(bills));
+    await AsyncStorage.setItem(key, JSON.stringify(bills));
   } catch (e) {
     console.error('❌ Failed to save bill:', e);
   }
 };
 
-export const loadBills = async () => {
+export const loadBills = async (selectedEvent) => {
   try {
-    const stored = await AsyncStorage.getItem(BILLS_KEY);
+    const key = getKey('bills', selectedEvent);
+    const stored = await AsyncStorage.getItem(key);
     return stored ? JSON.parse(stored) : [];
   } catch (e) {
     console.error('❌ Failed to load bills:', e);
@@ -40,21 +41,23 @@ export const loadBills = async () => {
 };
 
 // ---------- Payers ----------
-export const savePayer = async (payerName) => {
+export const savePayer = async (payerName, selectedEvent) => {
   try {
-    const existing = await loadPayers();
+    const key = getKey('payers', selectedEvent);
+    const existing = await loadPayers(selectedEvent);
     if (!existing.includes(payerName)) {
       const updated = [...existing, payerName];
-      await AsyncStorage.setItem(PAYERS_KEY, JSON.stringify(updated));
+      await AsyncStorage.setItem(key, JSON.stringify(updated));
     }
   } catch (e) {
     console.error('❌ Failed to save payer:', e);
   }
 };
 
-export const loadPayers = async () => {
+export const loadPayers = async (selectedEvent) => {
   try {
-    const stored = await AsyncStorage.getItem(PAYERS_KEY);
+    const key = getKey('payers', selectedEvent);
+    const stored = await AsyncStorage.getItem(key);
     return stored ? JSON.parse(stored) : [];
   } catch (e) {
     console.error('❌ Failed to load payers:', e);
@@ -63,21 +66,23 @@ export const loadPayers = async () => {
 };
 
 // ---------- Members ----------
-export const saveMember = async (memberName) => {
+export const saveMember = async (memberName, selectedEvent) => {
   try {
-    const existing = await loadMembers();
+    const key = getKey('allMembers', selectedEvent);
+    const existing = await loadMembers(selectedEvent);
     if (!existing.includes(memberName)) {
       const updated = [...existing, memberName];
-      await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+      await AsyncStorage.setItem(key, JSON.stringify(updated));
     }
   } catch (e) {
     console.error('❌ Failed to save member:', e);
   }
 };
 
-export const loadMembers = async () => {
+export const loadMembers = async (selectedEvent) => {
   try {
-    const stored = await AsyncStorage.getItem(MEMBERS_KEY);
+    const key = getKey('allMembers', selectedEvent);
+    const stored = await AsyncStorage.getItem(key);
     return stored ? JSON.parse(stored) : [];
   } catch (e) {
     console.error('❌ Failed to load members:', e);
@@ -85,21 +90,23 @@ export const loadMembers = async () => {
   }
 };
 
-export const deleteMember = async (memberName) => {
+export const deleteMember = async (memberName, selectedEvent) => {
   try {
-    const members = await loadMembers();
+    const key = getKey('allMembers', selectedEvent);
+    const members = await loadMembers(selectedEvent);
     const updated = members.filter((m) => m !== memberName);
-    await AsyncStorage.setItem(MEMBERS_KEY, JSON.stringify(updated));
+    await AsyncStorage.setItem(key, JSON.stringify(updated));
   } catch (e) {
     console.error('❌ Failed to delete member:', e);
   }
 };
 
 // ---------- Utility ----------
-export const clearAllData = async () => {
+export const clearAllEventData = async (selectedEvent) => {
   try {
-    await AsyncStorage.multiRemove([BILLS_KEY, PAYERS_KEY, MEMBERS_KEY]);
+    const keys = ['bills', 'payers', 'allMembers'].map((k) => getKey(k, selectedEvent));
+    await AsyncStorage.multiRemove(keys);
   } catch (e) {
-    console.error('❌ Failed to clear all data:', e);
+    console.error('❌ Failed to clear event data:', e);
   }
 };
