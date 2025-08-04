@@ -21,14 +21,18 @@ BillBuddy is a mobile app built with **React Native + Expo**, designed to make g
   - Color-coded transfer messages
 - 🌍 Multi-currency support (grouped by currency)
 - 📱 Works on iOS and Android
+- 👥 Member management via People tab
+- 📝 Edit/Delete existing bills
+- 🌓 Dark mode (coming soon)
 
 ---
 
 ## 📦 Tech Stack
 
 - [Expo](https://expo.dev/) (React Native runtime)
-- [React Navigation](https://reactnavigation.org/) (Tab-based screen layout)
-- State managed with React `useState`
+- [React Navigation](https://reactnavigation.org/) (Tab + Stack navigation)
+- Local storage with AsyncStorage
+- State managed with React `useState` and `useFocusEffect`
 - No backend required (local-only MVP)
 
 ---
@@ -50,29 +54,37 @@ Scan the QR code with **Expo Go App** on your iPhone/Android.
 
 ```
 BillBuddy/
-├── App.js                   # Entry point with tab navigation
-├── package.json             # Project dependencies
+├── App.js                      # Entry point with navigation and routes
+├── package.json                # Dependencies and scripts
+├── constants/
+│   └── theme.js                # Light/Dark theme config
 ├── screens/
-│   ├── AddBillScreen.js     # Add new expense
-│   ├── BillListScreen.js    # View all bills
-│   └── SummaryScreen.js     # View calculated settlements
+│   ├── AddBillScreen.js        # Add new bill
+│   ├── EditBillScreen.js       # Edit existing bill
+│   ├── BillListScreen.js       # All bills
+│   ├── SummaryScreen.js        # Summary per person
+│   └── PeopleScreen.js         # Manage members
+├── components/
+│   ├── PayerInput.js           # Select payer (scrollable)
+│   └── ParticipantInput.js     # Add participants (tag-based)
 ├── utils/
-│   └── settle.js            # Core settlement logic
+│   └── storage.js              # AsyncStorage logic (bills, members)
 ├── assets/
-│   └── icon.png             # App icon
+│   ├── icon.png                # App icon
+│   └── splash.png              # Splash screen
 ```
 
 ---
 
 ## 🛣️ Roadmap
 
-- ✅ Bill input form
-- ✅ Settlement by currency
-- ✅ Dynamic share calculation
-- 🔜 Save bills to local storage
-- 🔜 Firebase cloud sync for teams
+- ✅ Add/Edit/Delete bill
+- ✅ People tab for member management
+- ✅ Dynamic payer & participant selector
+- ✅ Local persistent storage
 - 🔜 Export/share summary as message
-- 🔜 Customizable participant list
+- 🔜 Dark mode toggle
+- 🔜 Cloud sync
 
 ---
 
