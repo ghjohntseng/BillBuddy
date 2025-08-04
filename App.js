@@ -8,7 +8,8 @@ import AddBillScreen from './screens/AddBillScreen';
 import BillListScreen from './screens/BillListScreen';
 import SummaryScreen from './screens/SummaryScreen';
 import BillDetailScreen from './screens/BillDetailScreen';
-import PeopleScreen from './screens/PeopleScreen'; 
+import EditBillScreen from './screens/EditBillScreen';  // ✅ 引入 EditBillScreen
+import PeopleScreen from './screens/PeopleScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -32,7 +33,7 @@ function TabNavigator() {
       <Tab.Screen name="Bills" component={BillListScreen} />
       <Tab.Screen name="Add" component={AddBillScreen} />
       <Tab.Screen name="Summary" component={SummaryScreen} />
-      <Tab.Screen name="People" component={PeopleScreen} /> 
+      <Tab.Screen name="People" component={PeopleScreen} />
     </Tab.Navigator>
   );
 }
@@ -50,6 +51,11 @@ export default function App() {
           name="BillDetail"
           component={BillDetailScreen}
           options={{ title: 'Bill Details' }}
+        />
+        <Stack.Screen
+          name="EditBill"
+          component={EditBillScreen} // ✅ 加入 EditBill 页面
+          options={{ title: 'Edit Bill' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

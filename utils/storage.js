@@ -5,10 +5,20 @@ const PAYERS_KEY = '@payers';
 const MEMBERS_KEY = '@allMembers';
 
 // ----------------- Bills -----------------
-export const saveBill = async (bill) => {
+
+// 支持 overwrite 模式（编辑账单）
+export const saveBill = async (bill, overwrite = false, index = null) => {
   try {
     const existing = await loadBills();
-    const updated = [...existing, bill];
+
+    let updated;
+    if (overwrite && index !== null && index >= 0 && index < existing.length) {
+      updated = [...existing];
+      updated[index] = bill;
+    } else {
+      updated = [...existing, bill];
+    }
+
     await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
   } catch (e) {
     console.error('❌ Failed to save bill:', e);
@@ -25,7 +35,18 @@ export const loadBills = async () => {
   }
 };
 
+export const deleteBill = async (indexToDelete) => {
+  try {
+    const current = await loadBills();
+    const updated = current.filter((_, i) => i !== indexToDelete);
+    await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error('❌ Failed to delete bill:', e);
+  }
+};
+
 // ----------------- Payers -----------------
+
 export const savePayer = async (payerName) => {
   try {
     const existing = await loadPayers();
@@ -48,7 +69,8 @@ export const loadPayers = async () => {
   }
 };
 
-// ----------------- All Members -----------------
+// ----------------- Members -----------------
+
 export const saveMember = async (memberName) => {
   try {
     const existing = await loadMembers();
@@ -80,6 +102,8 @@ export const deleteMember = async (memberName) => {
     console.error('❌ Failed to delete member:', e);
   }
 };
+
+// ----------------- Utility -----------------
 
 export const clearAllData = async () => {
   try {
