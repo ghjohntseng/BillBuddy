@@ -8,11 +8,18 @@ const MEMBERS_KEY = '@allMembers';
 export const saveBill = async (bill, overwrite = false, index = -1) => {
   try {
     let bills = await loadBills();
-    if (overwrite && index >= 0) {
-      bills[index] = bill;
+
+    if (overwrite) {
+      if (Array.isArray(bill)) {
+        // Full overwrite with provided array
+        bills = bill;
+      } else if (index >= 0) {
+        bills[index] = bill;
+      }
     } else if (bill) {
       bills.push(bill);
     }
+
     await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(bills));
   } catch (e) {
     console.error('❌ Failed to save bill:', e);

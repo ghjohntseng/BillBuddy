@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,22 +7,23 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
-import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { loadBills, saveBill } from '../utils/storage';
 
 export default function BillListScreen() {
   const [bills, setBills] = useState([]);
   const navigation = useNavigation();
-  const isFocused = useIsFocused();
 
-  useEffect(() => {
-    const fetch = async () => {
-      const loaded = await loadBills();
-      setBills(loaded);
-    };
-    if (isFocused) fetch();
-  }, [isFocused]);
+  useFocusEffect(
+    useCallback(() => {
+      const fetch = async () => {
+        const loaded = await loadBills();
+        setBills(loaded);
+      };
+      fetch();
+    }, [])
+  );
 
   const handleDelete = (index) => {
     Alert.alert('Delete Bill', 'Are you sure you want to delete this bill?', [
@@ -33,7 +34,7 @@ export default function BillListScreen() {
         onPress: async () => {
           const updated = [...bills];
           updated.splice(index, 1);
-          await saveBill(updated, true); // 全量保存
+          await saveBill(null, updated); // ✅ 正确地覆盖全量
           setBills(updated);
         },
       },
