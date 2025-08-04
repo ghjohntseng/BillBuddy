@@ -1,5 +1,6 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { useColorScheme } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,8 +9,9 @@ import AddBillScreen from './screens/AddBillScreen';
 import BillListScreen from './screens/BillListScreen';
 import SummaryScreen from './screens/SummaryScreen';
 import BillDetailScreen from './screens/BillDetailScreen';
-import EditBillScreen from './screens/EditBillScreen';  // ✅ 引入 EditBillScreen
+import EditBillScreen from './screens/EditBillScreen';
 import PeopleScreen from './screens/PeopleScreen';
+import { LightTheme, DarkThemeCustom } from './constants/theme'; // 👈 引入你刚刚创建的主题
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -39,8 +41,10 @@ function TabNavigator() {
 }
 
 export default function App() {
+  const colorScheme = useColorScheme(); // 👈 检测系统主题
+
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={colorScheme === 'dark' ? DarkThemeCustom : LightTheme}>
       <Stack.Navigator>
         <Stack.Screen
           name="Home"
@@ -54,7 +58,7 @@ export default function App() {
         />
         <Stack.Screen
           name="EditBill"
-          component={EditBillScreen} // ✅ 加入 EditBill 页面
+          component={EditBillScreen}
           options={{ title: 'Edit Bill' }}
         />
       </Stack.Navigator>
